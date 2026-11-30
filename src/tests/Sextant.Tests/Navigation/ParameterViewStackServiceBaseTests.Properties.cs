@@ -48,6 +48,21 @@ public sealed partial class ParameterViewStackServiceBaseTests
 
         /// <summary>Pops the top page.</summary>
         PopPage = 7,
+
+        /// <summary>Pops the top modal.</summary>
+        PopModal = 8,
+
+        /// <summary>Pops every page except the first.</summary>
+        PopToRoot = 9,
+
+        /// <summary>Pops the top page without a parameter.</summary>
+        PopPageWithoutParameter = 10,
+
+        /// <summary>Pops the top page the way the device back button does.</summary>
+        DevicePop = 11,
+
+        /// <summary>Pushes a view model that does not take part in navigation callbacks.</summary>
+        PushPlainPage = 12,
     }
 
     /// <summary>Random parameterized navigation keeps the stacks equal to a model and passes the parameter to every callback.</summary>
@@ -71,12 +86,12 @@ public sealed partial class ParameterViewStackServiceBaseTests
             RecordingPage page = new();
             factory.Next = page;
             NavigationParameter parameter = new() { [key] = key };
-            if (operation == ParameterOperation.PopPage && model.Pages.Count == 0)
+            if (!model.CanApply(operation))
             {
                 continue;
             }
 
-            await Apply(service, page, parameter, model, operation);
+            await Apply(service, view, page, parameter, model, operation);
             await model.AssertMatches(service);
         }
 
@@ -85,12 +100,13 @@ public sealed partial class ParameterViewStackServiceBaseTests
 
     /// <summary>Runs one operation against the service and the model.</summary>
     /// <param name="service">The service under test.</param>
+    /// <param name="view">The navigation view the service drives.</param>
     /// <param name="page">The page the operation may push.</param>
     /// <param name="parameter">The navigation parameter to pass.</param>
     /// <param name="model">The model.</param>
     /// <param name="operation">The operation to run.</param>
     /// <returns>A task that completes after the operation.</returns>
-    private static async Task Apply(ParameterViewStackService service, RecordingPage page, NavigationParameter parameter, ParameterModel model, ParameterOperation operation)
+    private static async Task Apply(ParameterViewStackService service, NavigationViewMock view, RecordingPage page, NavigationParameter parameter, ParameterModel model, ParameterOperation operation)
     {
         switch (operation)
         {
@@ -126,6 +142,68 @@ public sealed partial class ParameterViewStackServiceBaseTests
             {
                 await service.PopPage(parameter);
                 model.PopPage(parameter);
+                break;
+            }
+
+            default:
+            {
+                await ApplyOther(service, view, page, parameter, model, operation);
+                break;
+            }
+        }
+    }
+
+    /// <summary>Runs one pop or plain push against the service and the model.</summary>
+    /// <param name="service">The service under test.</param>
+    /// <param name="view">The navigation view the service drives.</param>
+    /// <param name="page">The page the operation may push.</param>
+    /// <param name="parameter">The navigation parameter to pass.</param>
+    /// <param name="model">The model.</param>
+    /// <param name="operation">The operation to run.</param>
+    /// <returns>A task that completes after the operation.</returns>
+    private static async Task ApplyOther(
+        ParameterViewStackService service,
+        NavigationViewMock view,
+        RecordingPage page,
+        NavigationParameter parameter,
+        ParameterModel model,
+        ParameterOperation operation)
+    {
+        switch (operation)
+        {
+            case ParameterOperation.PushPlainPage:
+            {
+                PlainPage plain = new();
+                await service.PushPage(plain);
+                model.PushPlainPage(plain);
+                break;
+            }
+
+            case ParameterOperation.PopPageWithoutParameter:
+            {
+                await service.PopPage();
+                model.PopPageWithoutParameter();
+                break;
+            }
+
+            case ParameterOperation.DevicePop:
+            {
+                await view.PopPage(false);
+                model.DevicePop();
+                break;
+            }
+
+            case ParameterOperation.PopToRoot:
+            {
+                await service.PopToRootPage();
+                model.PopToRoot();
+                break;
+            }
+
+            case ParameterOperation.PopModal:
+            {
+                await service.PopModal();
+                model.PopModal();
                 break;
             }
 
@@ -194,13 +272,62 @@ public sealed partial class ParameterViewStackServiceBaseTests
     private sealed class ParameterModel
     {
         /// <summary>The expected callbacks of each page.</summary>
-        private readonly Dictionary<RecordingPage, List<Callback>> _expected = [];
+        private readonly Dictionary<IViewModel, List<Callback>> _expected = [];
 
         /// <summary>Gets the expected page stack.</summary>
-        public List<RecordingPage> Pages { get; } = [];
+        public List<IViewModel> Pages { get; } = [];
 
         /// <summary>Gets the expected modal stack.</summary>
-        public List<RecordingPage> Modals { get; } = [];
+        public List<IViewModel> Modals { get; } = [];
+
+        /// <summary>Checks whether an operation has something to act on.</summary>
+        /// <param name="operation">The operation to check.</param>
+        /// <returns>True when the operation is valid for the current stacks.</returns>
+        public bool CanApply(ParameterOperation operation) => operation switch
+        {
+            ParameterOperation.PopModal => Modals.Count > 0,
+            ParameterOperation.PopPage or ParameterOperation.PopToRoot or ParameterOperation.PopPageWithoutParameter or ParameterOperation.DevicePop => Pages.Count > 0,
+            _ => true,
+        };
+
+        /// <summary>Models a push of a view model that takes no part in callbacks.</summary>
+        /// <param name="page">The pushed page.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void PushPlainPage(PlainPage page) => Pages.Add(page);
+
+        /// <summary>Models popping the top page with a plain pop.</summary>
+        public void PopPageWithoutParameter()
+        {
+            var popped = Pages[^1];
+            Pages.RemoveAt(Pages.Count - 1);
+            if (_expected.TryGetValue(popped, out var callbacks))
+            {
+                callbacks.Add(new(Destroyed, null));
+            }
+        }
+
+        /// <summary>Models the device back button removing the top page.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void DevicePop() => Pages.RemoveAt(Pages.Count - 1);
+
+        /// <summary>Models popping every page but the first; the view reports each as popped, so the service does not destroy them.</summary>
+        public void PopToRoot()
+        {
+            for (var index = Pages.Count - 1; index > 0; index--)
+            {
+                _ = _expected.Remove(Pages[index]);
+            }
+
+            Pages.RemoveRange(1, Pages.Count - 1);
+        }
+
+        /// <summary>Models popping the top modal.</summary>
+        public void PopModal()
+        {
+            var popped = Modals[^1];
+            Modals.RemoveAt(Modals.Count - 1);
+            _expected[popped].Add(new(Destroyed, null));
+        }
 
         /// <summary>Models a page push.</summary>
         /// <param name="page">The pushed page.</param>
@@ -232,11 +359,15 @@ public sealed partial class ParameterViewStackServiceBaseTests
         {
             var popped = Pages[^1];
             Pages.RemoveAt(Pages.Count - 1);
-            _expected[popped].Add(new(From, parameter));
-            _expected[popped].Add(new(Destroyed, null));
-            if (Pages.Count > 0)
+            if (_expected.TryGetValue(popped, out var callbacks))
             {
-                _expected[Pages[^1]].Add(new(Navigated, parameter));
+                callbacks.Add(new(From, parameter));
+                callbacks.Add(new(Destroyed, null));
+            }
+
+            if (Pages.Count > 0 && _expected.TryGetValue(Pages[^1], out var remaining))
+            {
+                remaining.Add(new(Navigated, parameter));
             }
         }
 
@@ -264,7 +395,7 @@ public sealed partial class ParameterViewStackServiceBaseTests
         {
             foreach (var (page, callbacks) in _expected)
             {
-                await Assert.That(page.Callbacks).IsEquivalentTo(callbacks);
+                await Assert.That(((RecordingPage)page).Callbacks).IsEquivalentTo(callbacks);
             }
         }
 
@@ -272,7 +403,7 @@ public sealed partial class ParameterViewStackServiceBaseTests
         /// <param name="actual">The observed stack.</param>
         /// <param name="expected">The expected stack.</param>
         /// <returns>A task that completes after the assertions.</returns>
-        private static async Task AssertSameStack(IReadOnlyList<IViewModel> actual, List<RecordingPage> expected)
+        private static async Task AssertSameStack(IReadOnlyList<IViewModel> actual, List<IViewModel> expected)
         {
             await Assert.That(actual.Count).IsEqualTo(expected.Count);
             for (var index = 0; index < expected.Count; index++)
@@ -280,6 +411,14 @@ public sealed partial class ParameterViewStackServiceBaseTests
                 await Assert.That(actual[index]).IsSameReferenceAs(expected[index]);
             }
         }
+    }
+
+    /// <summary>A page view model that takes no part in navigation callbacks.</summary>
+    [System.Diagnostics.DebuggerDisplay("PlainPage: {Id}")]
+    private sealed class PlainPage : IViewModel
+    {
+        /// <inheritdoc/>
+        public string? Id => null;
     }
 
     /// <summary>A page that records each lifecycle callback with its parameter.</summary>

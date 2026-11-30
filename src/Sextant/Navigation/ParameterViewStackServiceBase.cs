@@ -59,14 +59,16 @@ public class ParameterViewStackServiceBase : ViewStackServiceBase, IParameterVie
         return Observable.Create<Unit>(observer =>
         {
             var composite = new CompositeDisposable();
-            _ = navigableViewModel.WhenNavigatingTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(unit =>
-                Logger.Debug($"Called `WhenNavigatingTo` on '{navigableViewModel.Id}' passing parameter {parameter}")).DisposeWith(composite);
+            _ = navigableViewModel.WhenNavigatingTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                unit => Logger.Debug($"Called `WhenNavigatingTo` on '{navigableViewModel.Id}' passing parameter {parameter}"),
+                OnCallbackFailed).DisposeWith(composite);
             _ = View.PushPage(navigableViewModel, contract, resetStack, animate).ObserveOn(View.MainThreadScheduler).Do(unit =>
             {
                 AddToStackAndTick(PageSubject, navigableViewModel, resetStack);
                 Logger.Debug($"Added page '{navigableViewModel.Id}' (contract '{contract}') to stack.");
-                _ = navigableViewModel.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(navigated =>
-                    Logger.Debug($"Called `WhenNavigatedTo` on '{navigableViewModel.Id}' passing parameter {parameter}")).DisposeWith(composite);
+                _ = navigableViewModel.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                    navigated => Logger.Debug($"Called `WhenNavigatedTo` on '{navigableViewModel.Id}' passing parameter {parameter}"),
+                    OnCallbackFailed).DisposeWith(composite);
             }).Subscribe(observer).DisposeWith(composite);
             return Disposable.Create(composite, static disposable => disposable.Dispose());
         }).SubscribeOn(View.MainThreadScheduler);
@@ -130,14 +132,16 @@ public class ParameterViewStackServiceBase : ViewStackServiceBase, IParameterVie
         return Observable.Create<Unit>(observer =>
         {
             var composite = new CompositeDisposable();
-            _ = navigableModal.WhenNavigatingTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(navigating =>
-                Logger.Debug($"Called `WhenNavigatingTo` on '{navigableModal.Id}' passing parameter {parameter}")).DisposeWith(composite);
+            _ = navigableModal.WhenNavigatingTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                navigating => Logger.Debug($"Called `WhenNavigatingTo` on '{navigableModal.Id}' passing parameter {parameter}"),
+                OnCallbackFailed).DisposeWith(composite);
             _ = View.PushModal(navigableModal, contract, withNavigationPage).ObserveOn(View.MainThreadScheduler).Do(unit =>
             {
                 AddToStackAndTick(ModalSubject, navigableModal, false);
                 Logger.Debug($"Added modal '{navigableModal.Id}' (contract '{contract}') to stack.");
-                _ = navigableModal.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(navigated =>
-                    Logger.Debug($"Called `WhenNavigatedTo` on '{navigableModal.Id}' passing parameter {parameter}")).DisposeWith(composite);
+                _ = navigableModal.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                    navigated => Logger.Debug($"Called `WhenNavigatedTo` on '{navigableModal.Id}' passing parameter {parameter}"),
+                    OnCallbackFailed).DisposeWith(composite);
             }).Subscribe(observer).DisposeWith(composite);
             return Disposable.Create(composite, static disposable => disposable.Dispose());
         }).SubscribeOn(View.MainThreadScheduler);
@@ -193,17 +197,28 @@ public class ParameterViewStackServiceBase : ViewStackServiceBase, IParameterVie
             _ = View.PopPage(animate).ObserveOn(View.MainThreadScheduler).Do(unit =>
             {
                 _ = poppedPage.InvokeViewModelAction<INavigable>(x =>
-                    x.WhenNavigatedFrom(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(navigatedFrom =>
-                        Logger.Debug($"Called `WhenNavigatedFrom` on '{poppedPage.Id}' passing parameter {parameter}"))
+                    x.WhenNavigatedFrom(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                        navigatedFrom => Logger.Debug($"Called `WhenNavigatedFrom` on '{poppedPage.Id}' passing parameter {parameter}"),
+                        OnCallbackFailed)
                         .DisposeWith(composite)).InvokeViewModelAction<IDestructible>(static x => x.Destroy());
                 var remaining = PageSubject.Value;
                 if (remaining.Count > 0 && remaining[remaining.Count - 1] is INavigated navigated)
                 {
-                    _ = navigated.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(navigatedTo =>
-                        Logger.Debug($"Called `WhenNavigatedTo` passing parameter {parameter}")).DisposeWith(composite);
+                    _ = navigated.WhenNavigatedTo(parameter).ObserveOn(View.MainThreadScheduler).Subscribe(
+                        navigatedTo => Logger.Debug($"Called `WhenNavigatedTo` passing parameter {parameter}"),
+                        OnCallbackFailed).DisposeWith(composite);
                 }
             }).Subscribe(observer).DisposeWith(composite);
             return Disposable.Create(composite, static disposable => disposable.Dispose());
         }).SubscribeOn(View.MainThreadScheduler);
+    }
+
+    /// <summary>Logs a failed lifecycle callback.</summary>
+    /// <param name="exception">The failure.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void OnCallbackFailed(Exception exception)
+    {
+        // A view model callback that fails must not tear down navigation or reach the scheduler as an unhandled error.
+        Logger.Error(exception, "A navigation lifecycle callback failed.");
     }
 }
