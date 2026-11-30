@@ -37,6 +37,7 @@ public sealed partial class NavigationView : ContentControl, IView
     {
         MainThreadScheduler = scheduler;
         ViewLocator = viewLocator;
+        PagePopped = Observable.FromEventPattern<IViewModel>(handler => PageRemoved += handler, handler => PageRemoved -= handler).Select(static popped => popped.EventArgs);
         Content = new Grid
         {
             Children =
@@ -52,6 +53,9 @@ public sealed partial class NavigationView : ContentControl, IView
         };
     }
 
+    /// <summary>Raised with the view model of a page that was popped.</summary>
+    private event EventHandler<IViewModel>? PageRemoved;
+
     /// <summary>Gets or sets the scheduler used by the <see cref = "NavigationView"/>.</summary>
     public IScheduler MainThreadScheduler { get; set; }
 
@@ -59,7 +63,7 @@ public sealed partial class NavigationView : ContentControl, IView
     public IViewLocator ViewLocator { get; set; }
 
     /// <inheritdoc/>
-    public IObservable<IViewModel> PagePopped { get; } = Observable.Never<IViewModel>();
+    public IObservable<IViewModel> PagePopped { get; }
 
     /// <summary>Gets the type by which the element is styled.</summary>
     /// <remarks>
@@ -93,7 +97,14 @@ public sealed partial class NavigationView : ContentControl, IView
     public IObservable<Unit> PopPage(bool animate)
     {
         _pageNavigation.ToggleAnimations(animate && !_modalNavigation.IsVisible);
-        _pageNavigation.Pop();
+        var popped = _pageNavigation.Pop();
+
+        // The view stack service only removes a page from its own stack when the view reports it as popped.
+        if (popped.ViewModel is IViewModel viewModel)
+        {
+            PageRemoved?.Invoke(this, viewModel);
+        }
+
         return Observable.Return(Unit.Default);
     }
 
@@ -125,7 +136,7 @@ public sealed partial class NavigationView : ContentControl, IView
     /// <inheritdoc/>
     public IObservable<Unit> PopModal()
     {
-        _modalNavigation.Pop();
+        _ = _modalNavigation.Pop();
         return Observable.Return(Unit.Default);
     }
 

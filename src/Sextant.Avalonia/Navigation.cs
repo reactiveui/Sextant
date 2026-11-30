@@ -67,10 +67,13 @@ public sealed partial class NavigationView
         }
 
         /// <summary>Removes the last <see cref = "IViewFor"/> from the navigation stack.</summary>
-        internal void Pop()
+        /// <returns>The view that was removed.</returns>
+        internal IViewFor Pop()
         {
+            var removed = _navigationStack[_navigationStack.Count - 1];
             _navigationStack.RemoveAt(_navigationStack.Count - 1);
             Control.Content = _navigationStack.Count == 0 ? null : _navigationStack[_navigationStack.Count - 1];
+            return removed;
         }
 
         /// <summary>Removes all pages except the first one <see cref = "IViewFor"/> from the navigation stack.</summary>
