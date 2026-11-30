@@ -1,9 +1,8 @@
 name: Navigation lifecycle example
 
+# ci-build.yml calls this, so its job counts towards the ci-result check.
 on:
-  push:
-    branches-ignore:
-      - main
+  workflow_call:
 
 jobs:
   run:

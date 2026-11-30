@@ -1,9 +1,8 @@
 name: Sample Build
 
+# ci-build.yml calls this, so its jobs count towards the ci-result check.
 on:
-  push:
-    branches-ignore:
-      - main
+  workflow_call:
 
 env:
   productNamespacePrefix: "Sextant"
