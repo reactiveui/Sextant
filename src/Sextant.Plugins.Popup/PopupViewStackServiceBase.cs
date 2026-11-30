@@ -209,7 +209,7 @@ public class PopupViewStackServiceBase : ParameterViewStackServiceBase, IPopupVi
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IObservable<Unit> PopPopup(bool animate) => Observable.FromAsync(() => _popupNavigation.PopAsync(animate));
+    public IObservable<Unit> PopPopup(bool animate) => Observable.FromAsync(() => _popupNavigation.PopAsync(animate)).Do(_ => TickPopupStack());
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -217,7 +217,7 @@ public class PopupViewStackServiceBase : ParameterViewStackServiceBase, IPopupVi
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IObservable<Unit> PopAllPopups(bool animate) => Observable.FromAsync(() => _popupNavigation.PopAllAsync(animate)).Do(_ => PopRootAndTick(PopupSubject));
+    public IObservable<Unit> PopAllPopups(bool animate) => Observable.FromAsync(() => _popupNavigation.PopAllAsync(animate)).Do(_ => TickPopupStack());
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -231,20 +231,30 @@ public class PopupViewStackServiceBase : ParameterViewStackServiceBase, IPopupVi
     public IObservable<Unit> RemovePopup(IViewModel viewModel, string? contract, bool animate)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        PopupPage popupPage = LocatePopupFor(viewModel, contract);
-        return Observable.FromAsync(() => _popupNavigation.RemovePageAsync(popupPage, animate)).Do(_ => RemoveFromStackAndTick(PopupSubject, viewModel));
+
+        // The locator creates a new page on each lookup, so remove the page that is already displayed for this view model.
+        var popupPage = FindDisplayedPage(viewModel) ?? LocatePopupFor(viewModel, contract);
+        return Observable.FromAsync(() => _popupNavigation.RemovePageAsync(popupPage, animate)).Do(_ => TickPopupStack());
     }
 
-    /// <summary>Removes a view model and publishes the remaining stack.</summary>
-    /// <typeparam name="T">The stack element type.</typeparam>
-    /// <param name="stackSubject">The stack and its change notifications.</param>
-    /// <param name="item">The view model to remove.</param>
-    private static void RemoveFromStackAndTick<T>(BehaviorSubject<IImmutableList<T>> stackSubject, T item)
+    /// <summary>Publishes the popups the platform currently displays.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void TickPopupStack() => PopupSubject.OnNext(ImmutableList.CreateRange(PopupStack)); // Mirrors the platform stack: popups are destroyed by the Popped event, and an empty stack is valid.
+
+    /// <summary>Finds the displayed popup page for a view model.</summary>
+    /// <param name="viewModel">The view model to look for.</param>
+    /// <returns>The displayed page, or null when the view model is not displayed.</returns>
+    private PopupPage? FindDisplayedPage(IViewModel viewModel)
     {
-        ArgumentNullException.ThrowIfNull(stackSubject);
-        var stack = stackSubject.Value;
-        stack = stack.Remove(item);
-        stackSubject.OnNext(stack);
+        foreach (var page in _popupNavigation.PopupStack)
+        {
+            if (page is IViewFor<IViewModel> { ViewModel: { } displayed } && ReferenceEquals(displayed, viewModel))
+            {
+                return page;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Resolves a popup page and assigns its view model.</summary>

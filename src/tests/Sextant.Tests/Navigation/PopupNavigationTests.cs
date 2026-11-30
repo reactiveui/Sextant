@@ -11,7 +11,8 @@ using Sextant.Plugins.Popup;
 namespace Sextant.Tests.Navigation;
 
 /// <summary>Checks popup navigation, lifecycle events and view binding.</summary>
-public sealed class PopupNavigationTests
+[System.Diagnostics.DebuggerDisplay("PopupNavigationTests: {_runs}")]
+public sealed partial class PopupNavigationTests
 {
     /// <summary>The optional navigation contract.</summary>
     private const string Contract = "popup";
