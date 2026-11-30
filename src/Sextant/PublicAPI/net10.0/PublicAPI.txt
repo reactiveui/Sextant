@@ -1,4 +1,3 @@
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Sextant.Plugins.Popup")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Sextant.State.Tests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Sextant.Tests")]
 namespace Sextant
@@ -159,6 +158,7 @@ namespace Sextant
     public class ParameterViewStackServiceBase : Sextant.ViewStackServiceBase, Sextant.IParameterViewStackService
     {
         public ParameterViewStackServiceBase(Sextant.IView view, Sextant.IViewModelFactory viewModelFactory) { }
+        protected ParameterViewStackServiceBase(Sextant.IView view, Sextant.IViewModelFactory viewModelFactory, Splat.IFullLogger? logger) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<System.Reactive.Unit> PopPage(Sextant.INavigationParameter parameter) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
