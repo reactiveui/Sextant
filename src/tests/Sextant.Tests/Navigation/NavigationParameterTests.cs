@@ -7,7 +7,7 @@ using System;
 namespace Sextant.Tests;
 
 /// <summary>Groups the NavigationParameterTests navigation checks.</summary>
-public static class NavigationParameterTests
+public static partial class NavigationParameterTests
 {
     /// <summary>Tests the get value method.</summary>
     public sealed class TheGetValueMethod

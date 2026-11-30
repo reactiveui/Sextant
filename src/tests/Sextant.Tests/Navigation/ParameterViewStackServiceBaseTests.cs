@@ -12,7 +12,8 @@ using Sextant.Mocks;
 namespace Sextant.Tests;
 
 /// <summary>Checks which thread <see cref="ParameterViewStackServiceBase"/> calls a view model's navigation callbacks on.</summary>
-public sealed class ParameterViewStackServiceBaseTests
+[System.Diagnostics.DebuggerDisplay("ParameterViewStackServiceBaseTests: {_runs}")]
+public sealed partial class ParameterViewStackServiceBaseTests
 {
     /// <summary>The record of a <c>WhenNavigatingTo</c> call.</summary>
     private const string Navigating = "navigating";
