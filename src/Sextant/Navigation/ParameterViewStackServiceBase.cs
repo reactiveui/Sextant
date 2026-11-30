@@ -28,7 +28,7 @@ public class ParameterViewStackServiceBase : ViewStackServiceBase, IParameterVie
     /// <param name="view">The navigation view.</param>
     /// <param name="viewModelFactory">The view model factory.</param>
     /// <param name="logger">The logger, or null to resolve the application logger.</param>
-    internal ParameterViewStackServiceBase(IView view, IViewModelFactory viewModelFactory, Splat.IFullLogger? logger)
+    protected ParameterViewStackServiceBase(IView view, IViewModelFactory viewModelFactory, Splat.IFullLogger? logger)
         : base(view, viewModelFactory, logger)
     {
     }
