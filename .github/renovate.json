@@ -1,12 +1,6 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["local>reactiveui/.github:renovate"],
-    "packageRules": [
-        {
-            "description": "Include the Citrus controls in the shared Avalonia group.",
-            "matchManagers": ["nuget"],
-            "matchPackageNames": ["Citrus.Avalonia"],
-            "groupName": "Avalonia"
-        }
+    "extends": [
+        "local>reactiveui/.github:renovate"
     ]
 }
