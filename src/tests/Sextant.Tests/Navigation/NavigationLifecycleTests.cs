@@ -16,7 +16,8 @@ using Sextant.Mocks;
 namespace Sextant.Tests.Navigation;
 
 /// <summary>Checks lifecycle callbacks separately from device event wiring.</summary>
-public sealed class NavigationLifecycleTests
+[System.Diagnostics.DebuggerDisplay("NavigationLifecycleTests: {_runs}")]
+public sealed partial class NavigationLifecycleTests
 {
     /// <summary>The stack size retained by an interrupted root pop.</summary>
     private const int InterruptedStackCount = 2;

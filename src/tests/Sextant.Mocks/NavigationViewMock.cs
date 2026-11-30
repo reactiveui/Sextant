@@ -25,10 +25,21 @@ public class NavigationViewMock : IView, IDisposable
     private readonly Stack<IViewModel> _modalStack = new();
 
     /// <summary>Initializes a new instance of the <see cref = "NavigationViewMock"/> class.</summary>
-    public NavigationViewMock() => PagePopped = _pagePoppedSubject.AsObservable();
+    public NavigationViewMock()
+        : this(CurrentThreadScheduler.Instance)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref = "NavigationViewMock"/> class.</summary>
+    /// <param name = "mainThreadScheduler">The scheduler navigation continues on.</param>
+    public NavigationViewMock(IScheduler mainThreadScheduler)
+    {
+        MainThreadScheduler = mainThreadScheduler;
+        PagePopped = _pagePoppedSubject.AsObservable();
+    }
 
     /// <inheritdoc/>
-    public IScheduler MainThreadScheduler { get; } = CurrentThreadScheduler.Instance;
+    public IScheduler MainThreadScheduler { get; }
 
     /// <inheritdoc/>
     public IObservable<IViewModel?> PagePopped { get; }
