@@ -28,6 +28,10 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   samples:
+    # A called workflow cannot ask for more than its caller grants, and the sample build deletes its temp artifacts.
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/sample-build.yml
 
   navigation-example:
