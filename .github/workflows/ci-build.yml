@@ -31,10 +31,13 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   samples:
-    # A called workflow cannot ask for more than its caller grants, and the sample build deletes its temp artifacts.
+    # A called workflow cannot ask for more than its caller grants. GitHub checks every shared job's permissions when
+    # the run starts, including the CodeQL job the sample build turns off.
     permissions:
-      contents: read
-      actions: write
+      contents: read # check out the samples to build
+      actions: write # delete the per-OS artifacts after the merge
+      pull-requests: write # post the Snyk summary comment
+      security-events: write # upload the CodeQL results
     uses: ./.github/workflows/sample-build.yml
 
   navigation-example:
