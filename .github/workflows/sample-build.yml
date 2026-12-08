@@ -17,7 +17,7 @@ jobs:
       actions: write # delete the per-OS coverage artifacts after the merge
       pull-requests: write # post the Snyk summary comment
       security-events: write # upload the CodeQL results
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@186ea046ee5df884980c3c0aa4fc1a0dc07df284 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@895a7c625715d80cf763bcee60e5b68b99b30a8a # main
     with:
       productNamespacePrefix: "Sextant"
       srcFolder: "src/examples"
@@ -59,7 +59,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup .NET Environment
-        uses: reactiveui/actions-common/.github/actions/dotnet-environment@186ea046ee5df884980c3c0aa4fc1a0dc07df284 # main
+        uses: reactiveui/actions-common/.github/actions/dotnet-environment@895a7c625715d80cf763bcee60e5b68b99b30a8a # main
         with:
           dotnet-versions: 11.0.x
           solution-file: examples/SextantSample.Maui/SextantSample.Maui.csproj
