@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Sextant.Benchmarks/Sextant.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sextant.State.Tests/Sextant.State.Tests.csproj" />
   </Folder>
