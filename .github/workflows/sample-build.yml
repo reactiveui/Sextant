@@ -21,7 +21,7 @@ jobs:
     with:
       productNamespacePrefix: "Sextant"
       srcFolder: "src/examples"
-      # The MAUI sample builds in its own job below, because each .NET version's Apple SDK needs its own Xcode.
+      # The MAUI matrix builds each platform with its simulator or signing options.
       solutionFile: "SextantSample.Avalonia.slnx"
       performTests: false
       # The main build reports CodeQL for this repository.
@@ -31,13 +31,7 @@ jobs:
     name: MAUI sample ${{ matrix.framework }}-${{ matrix.platform.target }}
     permissions:
       contents: read
-    runs-on: ${{ matrix.framework == 'net10.0' && matrix.platform.os == 'xcode-27' && 'macos-26' || matrix.platform.os }}
-    env:
-      # .NET 11 uses the Xcode its workload targets. The net10 workload targets iOS 26.0, but the macos-26 image
-      # ships no iOS 26.0 simulator runtime, so net10 builds with Xcode 26.2, whose runtime is preinstalled.
-      DEVELOPER_DIR: ${{ matrix.platform.os == 'xcode-27' && (matrix.framework == 'net10.0' && '/Applications/Xcode_26.2.app/Contents/Developer' || '/Applications/Xcode_27.2.app/Contents/Developer') || '' }}
-      # Lets the net10 workload build with the newer Xcode above.
-      NET10_XCODE_ARGUMENTS: ${{ matrix.framework == 'net10.0' && matrix.platform.os == 'xcode-27' && '-p:ValidateXcodeVersion=false' || '' }}
+    runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +53,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup .NET Environment
-        uses: reactiveui/actions-common/.github/actions/dotnet-environment@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
+        uses: reactiveui/actions-common/.github/actions/dotnet-environment@4b9228be72dacbf00a4648cafa4946b92f9fa853 # main
         with:
           dotnet-versions: 11.0.x
           solution-file: examples/SextantSample.Maui/SextantSample.Maui.csproj
@@ -67,4 +61,4 @@ jobs:
           stamp-version: 'false'
       - name: Build
         working-directory: src
-        run: dotnet build examples/SextantSample.Maui/SextantSample.Maui.csproj --configuration Release --framework ${{ matrix.framework }}-${{ matrix.platform.target }} ${{ matrix.platform.arguments }} $NET10_XCODE_ARGUMENTS
+        run: dotnet build examples/SextantSample.Maui/SextantSample.Maui.csproj --configuration Release --framework ${{ matrix.framework }}-${{ matrix.platform.target }} ${{ matrix.platform.arguments }}
